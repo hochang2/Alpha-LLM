@@ -139,6 +139,15 @@ def insert_analysis(brain_alpha_id: str, analysis: dict) -> str | None:
 
     sb = _get_client()
 
+    # Skip if already analyzed
+    existing = sb.table("analyses") \
+        .select("id") \
+        .eq("brain_alpha_id", brain_alpha_id) \
+        .limit(1).execute()
+    if existing.data:
+        print(f"  [skip] {brain_alpha_id} already analyzed")
+        return existing.data[0]["id"]
+
     # Look up experiment_id via brain_alpha_id
     res = sb.table("worldquant_results") \
         .select("experiment_id") \
