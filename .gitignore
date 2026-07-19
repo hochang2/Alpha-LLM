@@ -1,0 +1,31 @@
+# Credentials — NEVER commit
+brain/.env
+brain/brain_cookies.json
+brain/cookies.json
+
+# Large data files — share via Drive/OneDrive
+data/*.parquet
+data/simfin/
+data/*.csv
+
+# Generated EDA outputs — each member runs locally
+ml/reports/
+docs/reports/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backup files
+*_backup.*
+*_pre_migrate.*
