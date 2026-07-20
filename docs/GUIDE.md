@@ -1,9 +1,7 @@
-# Alpha-LLM Pipeline — Complete Operations Guide
+# Alpha-LLM Pipeline 
 
-> **이 파일 하나로 전체 파이프라인을 이해하고 운용할 수 있다.**
-> GitHub · Supabase · Brain 시뮬레이션 · EDA · 결과 분석 · 알파 생성까지.
 
----
+
 
 ## 0. 전체 시스템 구조
 
@@ -247,12 +245,27 @@ pip install -r brain/requirements.txt
 pip install -r ml/requirements.txt
 ```
 
-### 3-2. GitHub 클론
+### 3-2. GitHub 클론 및 계정 연결
 
 ```bash
 git clone https://github.com/hochang2/Alpha-LLM.git
 cd Alpha-LLM
 ```
+
+클론 직후 본인 GitHub 계정을 등록한다 (커밋이 본인 이름으로 기록됨):
+
+```bash
+git config user.name "본인_GitHub_아이디"
+git config user.email "GitHub에_등록한_이메일"
+```
+
+확인:
+```bash
+git config user.name   # 출력 확인
+git config user.email
+```
+
+> `--global` 없이 실행하면 이 레포에서만 적용됨. 다른 프로젝트에 영향 없음.
 
 이미 클론한 경우 최신 코드 받기:
 
