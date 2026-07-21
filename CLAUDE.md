@@ -87,14 +87,115 @@ f:/fin/
 
 ```bash
 cd f:/fin/brain
-python run.py          # submits ALPHAS from alphas.py, saves to alpha_results.csv
+python run.py
 ```
 
-**Before each batch:**
-1. Edit `brain/alphas.py` with new ALPHAS list
-2. Check `docs/alpha_results.csv` — avoid re-submitting tested expressions
-3. Check `docs/brain_datafields.csv` for available data fields
-4. After results: append entry to `brain/logs/batches.md`
+### Before each batch
+1. `git pull origin main` — get latest code and results
+2. Run lineage query for your Root → understand what's been tried
+   ```bash
+   python brain/utils/lineage.py --root MOMENTUM
+   ```
+3. Edit `brain/alphas.py` with new candidates
+4. Check `docs/brain_datafields.csv` for available fields
+
+### After each batch (required — do not skip)
+
+| Step | Command / Action | Saves to |
+|------|-----------------|----------|
+| 1. Results auto-saved | (run.py does this) | CSV + Supabase `worldquant_results` |
+| 2. Register Root | See "DB Save Checklist" below | `alpha_roots` |
+| 3. Analyze results | Paste results here, ask Claude | — |
+| 4. Save analysis | Edit + run `brain/save_analysis.py` | `analyses` |
+| 5. If PASS + SELF_CORR OK → submitted to portfolio | See "DB Save Checklist" | `submitted` |
+| 6. Log batch | Append to `brain/logs/batches.md` | git |
+| 7. Push | `git add docs/alpha_results.csv brain/alphas.py brain/logs/batches.md && git commit -m "Batch NNN" && git push` | GitHub |
+
+---
+
+## DB Save Checklist
+
+### 1. alpha_roots — 알파 Root 등록 (배치 직후)
+
+시뮬레이션 완료 후 각 알파가 어느 Root에 속하는지 등록:
+
+```python
+import sys; sys.path.insert(0, 'brain')
+from db import _get_client
+sb = _get_client()
+
+# Root IDs
+ROOT = {
+    'MOMENTUM':        '1cb517e1-6c3e-45dd-b158-e1139b2f73ef',
+    'REVERSAL':        '79776c89-87c0-4af4-9c99-7dc2021ef0fb',
+    'VALUE':           'e9dcbece-975d-4b8c-8bfa-6890fb6172b4',
+    'QUALITY':         '90b0e867-ee54-4c2d-9ffc-8da79ce1227d',
+    'VOLUME':          'b9c99f32-bd4a-4852-9149-9ad290b47b95',
+    'LIQUIDITY':       'd392f0bd-2210-4dd2-b811-9cb799d1b3cc',
+    'VOLATILITY':      'ffdca690-c1c4-4dd6-b914-150f7b00628c',
+    'ANALYST_REVISION':'4c3794aa-8ea9-4db6-a30b-4bc822d9f0f3',
+}
+
+# alpha_id는 Supabase alphas 테이블에서 확인
+sb.table('alpha_roots').upsert(
+    {'alpha_id': '<alpha_uuid>', 'root_id': ROOT['MOMENTUM']},
+    on_conflict='alpha_id,root_id'
+).execute()
+```
+
+복합 Root 알파는 여러 번 upsert (REVERSAL + VOLUME 등).
+
+### 2. analyses — Claude 분석 저장 (분석 완료 후)
+
+`brain/save_analysis.py` 열고 `BATCH_ANALYSES` 채운 뒤 실행:
+
+```bash
+python brain/save_analysis.py
+```
+
+### 3. submitted — 포트폴리오 실제 제출 기록 (제출 완료 시)
+
+PASS 알파 중 SELF_CORR < 0.7 통과하여 실제 Brain 포트폴리오에 올린 경우에만:
+
+```python
+sb.table('submitted').insert({
+    'brain_alpha_id': 'le36RxeO',
+    'experiment_id':  '<experiment_uuid>',
+    'self_corr_value': 0.45,
+    'submitted_by':   '팀원이름',
+}).execute()
+```
+
+---
+
+## Supabase Tables
+
+| 테이블 | 저장 시점 | 내용 |
+|--------|-----------|------|
+| `alphas` | run.py 자동 | 알파 식 (expression) |
+| `experiments` | run.py 자동 | 시뮬레이션 설정 (decay, neutralization 등) |
+| `worldquant_results` | run.py 자동 | IS Sharpe, Fitness, Turnover, PASS/FAIL |
+| `yearly_stats` | run.py 자동 | 연도별 Sharpe (2019–2023) |
+| `alpha_roots` | **수동** (배치 직후) | 알파 → Root 매핑 |
+| `analyses` | **수동** (분석 후) | Claude 구조화 분석 JSON |
+| `submitted` | **수동** (포트폴리오 제출 시) | 실제 제출 기록 + SELF_CORR 값 |
+
+---
+
+## Lineage Workflow
+
+새 알파 설계 전에 내 Root의 계보 확인:
+
+```bash
+# 터미널 출력
+python brain/utils/lineage.py --root MOMENTUM
+
+# Claude 입력용 JSON 저장
+python brain/utils/lineage.py --root MOMENTUM --save
+# → docs/lineage_MOMENTUM.json
+```
+
+JSON을 대화창에 붙여넣고 Claude에게 다음 알파 생성 요청.
 
 ---
 
