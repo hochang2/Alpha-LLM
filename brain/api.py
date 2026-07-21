@@ -32,7 +32,8 @@ class BrainAPI:
         return False
 
     def _save_cookies(self):
-        cookies = dict(self.session.cookies)
+        # Use list to handle duplicate cookie names (e.g. multiple 't' cookies)
+        cookies = {c.name: c.value for c in self.session.cookies}
         with open(COOKIE_FILE, "w") as f:
             json.dump(cookies, f)
 
