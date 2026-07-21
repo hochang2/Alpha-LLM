@@ -10,28 +10,26 @@
 
 ALPHAS = [
 
-    # ── Batch 002: VWAP deviation + HL deviation tuning ─────────────────
+    # ── Batch 003: Orthogonal signals + Analyst Guidance domain ─────────
 
-    # [1] xAdwmZ3p (sharpe=1.90, TO=77%) → decay 추가로 PASS 노림
-    {"expr": "rank(-ts_mean(close/vwap-1, 3))",
+    # [1] Parkinson vol (corr=+0.01 with le36RxeO — fully orthogonal)
+    {"expr": "rank(ts_mean(log(high/low)*log(high/low), 20))",
      "settings": {"decay": 10, "neutralization": "SUBINDUSTRY"}},
 
-    {"expr": "rank(-ts_mean(close/vwap-1, 3))",
-     "settings": {"decay": 15, "neutralization": "SUBINDUSTRY"}},
-
-    # [2] VWAP deviation + volume filter (le36RxeO 패턴 이식)
-    {"expr": "rank(-ts_mean(close/vwap-1, 3)) * rank(volume/adv20)",
+    # [2] Parkinson vol × short-term reversal
+    {"expr": "rank(ts_mean(log(high/low)*log(high/low), 20)) * rank(-ts_delta(close, 5))",
      "settings": {"decay": 10, "neutralization": "SUBINDUSTRY"}},
 
-    # [3] HL deviation window 변형 (le36RxeO 기반, window 10/5)
-    {"expr": "rank(-(2*close-high-low)/ts_mean(high-low,10)) * rank(volume/adv20)",
-     "settings": {"decay": 15, "neutralization": "SUBINDUSTRY"}},
+    # [3] Analyst Guidance: EPS guidance revision (alphaCount=0, coverage=1.0)
+    {"expr": "rank(ts_delta(min_custom_eps_guidance, 63))",
+     "settings": {"decay": 10, "neutralization": "SUBINDUSTRY"}},
 
-    {"expr": "rank(-(2*close-high-low)/ts_mean(high-low,5)) * rank(volume/adv20)",
-     "settings": {"decay": 15, "neutralization": "SUBINDUSTRY"}},
+    # [4] Analyst Guidance: operating cashflow guidance revision
+    {"expr": "rank(ts_delta(min_operating_cashflow_guidance, 63))",
+     "settings": {"decay": 10, "neutralization": "SUBINDUSTRY"}},
 
-    # [4] pcr_vol 부호 반전 (xAdwm91l 방향 수정)
-    {"expr": "rank(ts_mean(pcr_vol_30, 10))",
-     "settings": {"decay": 15, "neutralization": "SUBINDUSTRY"}},
+    # [5] 21d reversal × volume (moderate orthogonality, new structure)
+    {"expr": "rank(-ts_delta(close, 21)) * rank(volume/adv20)",
+     "settings": {"decay": 10, "neutralization": "SUBINDUSTRY"}},
 
 ]
