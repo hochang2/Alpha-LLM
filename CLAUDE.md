@@ -235,6 +235,22 @@ When analyzing batch results or proposing next candidates, Claude should check
 whether these CSVs are stale (>1 day old) and, if so, suggest re-running the
 digest before relying on them.
 
+### Batch mix: refine past signals + explore new ones
+
+Every batch of candidates should combine two modes, not lean 100% on one:
+
+- **Refine** — take a signal that already PASSed or showed promise (check lineage
+  output + `alpha_map_fields.csv` / `alpha_map_submitted.csv`) and try to improve
+  it: parameter tuning (decay/neutralization/window), operator variants, or
+  combining it with a complementary field.
+- **Explore** — try a field/category we haven't touched at all, pulled from
+  `alpha_map_candidates.csv` (untested, high-opportunity), or a genuinely new
+  expression structure.
+
+Don't submit a batch that's entirely one or the other — always propose both kinds
+of candidates together so the batch improves proven signals while still
+searching for new ones.
+
 ---
 
 ## EDA Scripts
