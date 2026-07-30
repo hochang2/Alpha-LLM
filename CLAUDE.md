@@ -92,12 +92,16 @@ python run.py
 
 ### Before each batch
 1. `git pull origin main` — get latest code and results
-2. Run lineage query for your Root → understand what's been tried
+2. Refresh the daily research digest (see below) if it hasn't run today:
+   ```bash
+   python brain/utils/alpha_map.py
+   ```
+3. Run lineage query for your Root → understand what's been tried
    ```bash
    python brain/utils/lineage.py --root MOMENTUM
    ```
-3. Edit `brain/alphas.py` with new candidates
-4. Check `docs/brain_datafields.csv` for available fields
+4. Edit `brain/alphas.py` with new candidates
+5. Check `docs/brain_datafields.csv` for available fields
 
 ### After each batch (required — do not skip)
 
@@ -196,6 +200,40 @@ python brain/utils/lineage.py --root MOMENTUM --save
 ```
 
 JSON을 대화창에 붙여넣고 Claude에게 다음 알파 생성 요청.
+
+---
+
+## Alpha Map — Daily Research Digest
+
+`brain/utils/alpha_map.py` cross-references `docs/brain_datafields.csv` (all Brain
+fields WorldQuant-wide) against our own Supabase history to show what we've
+actually tested vs what's available, and where the untapped opportunity is.
+
+```bash
+python brain/utils/alpha_map.py          # digest only — refresh the CSVs (fast, no plotting)
+python brain/utils/alpha_map.py --plot   # also regenerate ml/reports/*.png charts
+```
+
+**Default behavior is digest-only.** The CSVs below regenerate every run and are
+meant to be **read by Claude proactively** — at the start of each day's research
+session, before designing new `alphas.py` candidates — not just when a chart is
+requested. The PNG charts (`ml/reports/alpha_map.png`, `alpha_submitted_tree.png`)
+are for on-demand human visual review only and are **opt-in via `--plot`** — do not
+regenerate them unless the user asks to see the visualization.
+
+| File | Use for |
+|------|---------|
+| `docs/alpha_map_category.csv` | Category-level coverage, pass rate, avg opportunity — where are we under-exploring? |
+| `docs/alpha_map_fields.csv` | Every field we've used: n_experiments, n_pass, best_sharpe/fitness |
+| `docs/alpha_map_dataset.csv` | One level below category (e.g. Fundamental → Fundamental Data vs Footnotes) |
+| `docs/alpha_map_candidates.csv` | Unused, high-opportunity MATRIX fields per category — pull directly from here for new batch ideas |
+| `docs/alpha_map_rework.csv` | Fields tried ≥3x with 0 PASS — don't reuse as-is, change the approach |
+| `docs/alpha_map_submitted.csv` | Full expression + categories for every alpha actually in the portfolio — check before proposing a compound combo that's already been done |
+
+Refresh once per day (first person to start research that day runs it; it's cheap).
+When analyzing batch results or proposing next candidates, Claude should check
+whether these CSVs are stale (>1 day old) and, if so, suggest re-running the
+digest before relying on them.
 
 ---
 

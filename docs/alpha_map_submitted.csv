@@ -1,0 +1,6 @@
+brain_alpha_id,expression,categories,sharpe,fitness,self_corr_value,submitted_by
+kqZ35qpd,rank(-pv13_custretsig_retsig) * rank(-(2*close-high-low)/(high-low)),Price Volume,2.07,1.01,,hochang2
+le36RxeO,"rank(-(2*close-high-low)/ts_mean(high-low,20)) * rank(volume/adv20)",Price Volume,1.96,1.16,,unknown
+GrenZ3K3,"rank(-ts_mean(returns, 5)) * rank(volume/adv20) * rank(-(2*close-high-low)/(high-low))",Price Volume,1.85,1.05,,hochang2
+d5RzJ79E,"add(rank(-ts_rank(close, 5)), rank(ts_backfill(ebitda, 90) / ts_backfill(enterprise_value, 90)), rank(ts_backfill(call_breakeven_20, 5) / ts_backfill(close, 5)), filter=True)",Fundamental + Option + Price Volume,1.65,1.12,,hochang2
+E5eznaMJ,"add(rank(-ts_rank(close, 5)), rank(ts_backfill(return_equity, 90)), rank(ts_backfill(ebitda, 90) / ts_backfill(enterprise_value, 90)), filter=True)",Fundamental + Price Volume,1.4,1.0,,hochang2

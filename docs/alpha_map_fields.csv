@@ -1,0 +1,46 @@
+field_id,n_experiments,n_pass,n_submitted,best_sharpe,best_fitness,description,category_name,dataset_name,coverage,alphaCount,opportunity
+close,197,27,5,2.5,1.9,Daily close price,Price Volume,Price Volume Data for Equity,1.0,483074,2.070071934999741e-06
+low,75,9,3,2.17,1.19,Daily low price,Price Volume,Price Volume Data for Equity,1.0,44187,2.2630578437584864e-05
+high,75,8,3,2.17,1.19,Daily high price,Price Volume,Price Volume Data for Equity,1.0,51090,1.9572918909396957e-05
+volume,62,7,2,2.11,1.19,Daily volume,Price Volume,Price Volume Data for Equity,1.0,264448,3.7814474624596805e-06
+open,55,13,0,1.91,1.09,Daily open price,Price Volume,Price Volume Data for Equity,1.0,48249,2.072538860103627e-05
+adv20,49,7,2,2.11,1.19,Average daily volume in past 20 days,Price Volume,Price Volume Data for Equity,1.0,92561,1.080356949936259e-05
+returns,49,3,1,2.05,1.09,Daily returns,Price Volume,Price Volume Data for Equity,1.0,289748,3.4512629896910774e-06
+pv13_custretsig_retsig,22,2,1,2.17,1.04,Sign of customer return,Price Volume,Relationship Data for Equity,0.9276,1885,0.0004918345705196182
+anl4_dez1qfv4_est,14,0,0,2.0,0.81,Estimation value,Analyst,Analyst Estimate Data for Equity,0.964,962,0.0010010384215991693
+ebitda,10,5,2,2.5,1.9,Earnings Before Interest,Fundamental,Company Fundamental Data for Equity,0.5,18248,2.7398761575976766e-05
+enterprise_value,9,5,2,2.5,1.9,Enterprise Value,Fundamental,Company Fundamental Data for Equity,0.5,35726,1.3995017773672573e-05
+vwap,6,0,0,1.9,0.91,Daily volume weighted average price,Price Volume,Price Volume Data for Equity,1.0,59863,1.6704530268608846e-05
+return_equity,6,3,1,2.5,1.9,Return on Equity,Fundamental,Company Fundamental Data for Equity,0.5,7931,6.303580433686334e-05
+assets,5,1,0,2.02,1.67,Assets - Total,Fundamental,Company Fundamental Data for Equity,0.5,127312,3.927328709558332e-06
+pcr_oi_270,5,0,0,1.12,0.49,Ratio of put open interest to call open interest on a stock's options with expiration 270 days in the future.,Option,Options Analytics,0.7058,9418,7.493364476059029e-05
+rel_ret_cust,4,0,0,0.64,0.24,averaged one-day-return of the instrument's customers,Price Volume,Relationship Data for Equity,0.4921,532,0.000923264540337711
+call_breakeven_20,4,3,1,2.5,1.9,Price at which a stock's call options with expiration 20 days in the future break even based on its recent bid/ask mean.,Option,Options Analytics,0.7043,1571,0.00044802798982188297
+anl4_bvps_mean,3,0,0,0.57,0.17,Book value per share - average of estimations,Analyst,Analyst Estimate Data for Equity,0.6499,931,0.0006973175965665236
+cashflow_op,3,1,0,2.02,1.67,Operating Activities - Net Cash Flow,Fundamental,Company Fundamental Data for Equity,0.5,11696,4.274600324869625e-05
+min_custom_eps_guidance,3,0,0,0.23,0.1,Custom Earnings per share - Minimum guidance value,Analyst,Analyst Estimate Data for Equity,1.0,0,1.0
+pcr_vol_30,2,0,0,0.86,0.45,Ratio of put volume to call volume on a stock's options with expiration 30 days in the future.,Option,Options Analytics,0.7029,214,0.003269302325581395
+rel_ret_comp,2,0,0,1.58,0.63,Averaged one-day return of the competing companies,Price Volume,Relationship Data for Equity,0.8228,2400,0.0003426905456059975
+pv13_com_rk_au,2,0,0,0.53,0.19,the HITS authority score of competitors,Price Volume,Relationship Data for Equity,0.8966,1794,0.0004994986072423398
+nws18_ber,2,0,0,-1.26,-0.53,News sentiment specializing in earnings result,News,Ravenpack News Data,0.5,564,0.0008849557522123894
+snt_buzz_fast_d1,2,0,0,1.04,0.35,"negative relative sentiment volume, fill nan with 0",Social Media,Sentiment Data for Equity,0.9769,17,0.05427222222222222
+min_operating_cashflow_guidance,2,0,0,-0.24,-0.1,Minimum guidance value for Cash Flow from Operations,Analyst,Analyst Estimate Data for Equity,1.0,0,1.0
+analyst_revision_rank_derivative,1,0,0,0.53,0.21,Change in ranking for analyst revisions and momentum compared to previous period.,Model,Fundamental Scores,1.0,40,0.024390243902439025
+anl4_adxqfv110_down,1,0,0,-0.46,-0.06,Number of lower estimations,Analyst,Analyst Estimate Data for Equity,0.6979,911,0.0007652412280701754
+anl4_adxqfv110_pu,1,0,0,-0.46,-0.06,The number of upper estimations,Analyst,Analyst Estimate Data for Equity,0.6979,4367,0.000159775641025641
+capex,1,0,0,-0.05,-0.01,Capital Expenditures,Fundamental,Company Fundamental Data for Equity,0.5,25222,1.982317725885105e-05
+anl4_adjusted_netincome_ft,1,0,0,0.69,0.34,Adjusted net income - forecast type (revision/new/...),Analyst,Analyst Estimate Data for Equity,0.8706,31735,2.743256869170658e-05
+pcr_oi_10,1,0,0,0.23,0.05,Ratio of put open interest to call open interest on a stock's options with expiration 10 days in the future.,Option,Options Analytics,0.7058,1253,0.0005628389154704944
+goodwill,1,0,0,-0.05,-0.01,Goodwill (net),Fundamental,Company Fundamental Data for Equity,0.5,12857,3.888629646912428e-05
+historical_volatility_120,1,0,0,-0.61,-0.3,Close-to-close Historical volatility over 120 days,Option,Volatility Data,0.7004,3426,0.00020437700612780857
+implied_volatility_call_120,1,0,0,-0.61,-0.3,At-the-money option-implied volatility for call Option for 120 days,Option,Volatility Data,0.6958,8267,8.415578132559264e-05
+implied_volatility_mean_10,1,0,0,-0.07,-0.02,At-the-money option-implied volatility mean for 10 days,Option,Volatility Data,0.6943,5933,0.00011700370744860129
+implied_volatility_mean_skew_60,1,0,0,-0.05,0.0,At-the-money option-implied volatility mean skew for 60 days,Option,Volatility Data,0.6869,810,0.0008469790382244143
+forward_price_30,1,0,0,0.22,0.05,Forward price at 30 days derived from a synthetic long option with payoff similar to long stock + option dynamics. Combination of long ATM call and short ATM put.,Option,Options Analytics,0.7037,503,0.0013962301587301586
+news_eod_vwap,1,0,0,0.92,0.18,Volume weighted average price between the time of news and the end of the session,News,US News Data,0.9673,1031,0.0009373062015503877
+implied_volatility_mean_skew_90,1,0,0,-0.05,0.0,At-the-money option-implied volatility mean skew for 90 days,Option,Volatility Data,0.6869,1104,0.000621628959276018
+rel_ret_all,1,0,0,0.91,0.18,Averaged one-day return of the companies whose product overlapped with the instrument,Price Volume,Relationship Data for Equity,0.9613,1605,0.0005985678704856787
+rel_ret_part,1,0,0,-0.59,-0.09,Averaged one-day return of the instrument's partners,Price Volume,Relationship Data for Equity,0.7097,2505,0.0002832003192338388
+relative_valuation_rank_derivative,1,0,0,-0.87,-0.6,Change in ranking for valuation metrics compared to previous period.,Model,Fundamental Scores,1.0,17,0.05555555555555555
+rp_css_earnings,1,0,0,-1.31,-0.33,Composite sentiment score of earnings news,News,Ravenpack News Data,0.5,1426,0.000350385423966363
+snt_social_value,1,1,0,1.83,1.1,Z score of sentiment,Social Media,Social Media Data for Equity,0.8585,4342,0.00019767441860465116

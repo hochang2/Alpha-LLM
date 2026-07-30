@@ -1,0 +1,7 @@
+field_id,n_experiments,n_pass,description,category_name,dataset_name
+anl4_dez1qfv4_est,14,0,Estimation value,Analyst,Analyst Estimate Data for Equity
+vwap,6,0,Daily volume weighted average price,Price Volume,Price Volume Data for Equity
+pcr_oi_270,5,0,Ratio of put open interest to call open interest on a stock's options with expiration 270 days in the future.,Option,Options Analytics
+rel_ret_cust,4,0,averaged one-day-return of the instrument's customers,Price Volume,Relationship Data for Equity
+anl4_bvps_mean,3,0,Book value per share - average of estimations,Analyst,Analyst Estimate Data for Equity
+min_custom_eps_guidance,3,0,Custom Earnings per share - Minimum guidance value,Analyst,Analyst Estimate Data for Equity
