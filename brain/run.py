@@ -5,8 +5,9 @@ import pandas as pd
 from config import EMAIL, PASSWORD, RESULT_FILE, SUBMIT_DELAY, SIM_TIMEOUT, SIM_INTERVAL
 from api    import BrainAPI
 from parser import parse_result
-from alphas import ALPHAS
-from db     import insert_result, SUPABASE_ENABLED
+from alphas import ALPHAS, HYPOTHESES
+from db     import insert_result, upsert_hypothesis, SUPABASE_ENABLED
+from knowledge_tags import KNOWLEDGE_TAGS
 
 CONCURRENT = 3
 
@@ -80,7 +81,37 @@ def print_summary(row):
     )
 
 
+def validate_hypotheses():
+    """Fail fast (before any Brain submission) on an unknown hypothesis key or tag.
+    A missing 'hypothesis' on a candidate is only a warning, not an error, so rollout
+    doesn't block on retrofitting every historical batch.
+    """
+    for i, alpha in enumerate(ALPHAS):
+        hyp_key = alpha.get("hypothesis")
+        if not hyp_key:
+            print(f"[warn] candidate #{i+1} has no 'hypothesis' key — not linked to a hypothesis")
+            continue
+        if hyp_key not in HYPOTHESES:
+            raise ValueError(f"candidate #{i+1} references unknown hypothesis '{hyp_key}' — add it to HYPOTHESES in alphas.py")
+        for tag in HYPOTHESES[hyp_key].get("tags", []):
+            if tag not in KNOWLEDGE_TAGS:
+                raise ValueError(f"hypothesis '{hyp_key}' uses unknown tag '{tag}' — add it to brain/knowledge_tags.py first")
+
+
+def build_hypothesis_cache(submitted_by: str) -> dict:
+    """Upsert each unique hypothesis referenced by this batch once, return key -> hypothesis_id."""
+    if not SUPABASE_ENABLED:
+        return {}
+    used_keys = {a["hypothesis"] for a in ALPHAS if a.get("hypothesis")}
+    cache = {}
+    for key in used_keys:
+        cache[key] = upsert_hypothesis(key, HYPOTHESES[key], created_by=submitted_by)
+    return cache
+
+
 def run():
+    validate_hypotheses()
+
     api = BrainAPI(EMAIL, PASSWORD)
 
     if not api.login():
@@ -93,6 +124,8 @@ def run():
     existing, next_id = load_existing()
     print(f"\nExisting: {len(existing)} | This batch: {len(ALPHAS)}\n")
 
+    hyp_cache = build_hypothesis_cache("unknown")
+
     # Deduplicate before submitting
     queue   = []
     skipped = 0
@@ -103,12 +136,12 @@ def run():
             print(f"[SKIP] duplicate — {expr[:60]}")
             skipped += 1
             continue
-        queue.append((expr, settings))
+        queue.append((expr, settings, alpha.get("hypothesis")))
 
     print(f"Submitting: {len(queue)} (skipped {skipped} duplicates)\n")
 
     # Rolling window: keep CONCURRENT sims running at all times
-    # active: sim_id -> (expr, settings, sub_idx, pre_id)
+    # active: sim_id -> (expr, settings, hyp_key, sub_idx, pre_id)
     active    = {}
     q_idx     = 0
     save_id   = next_id
@@ -117,7 +150,7 @@ def run():
     def fill_slots():
         nonlocal q_idx, save_id
         while len(active) < CONCURRENT and q_idx < len(queue):
-            expr, settings = queue[q_idx]
+            expr, settings, hyp_key = queue[q_idx]
             sub_idx = q_idx + 1
             q_idx += 1
             overrides = ", ".join(f"{k}={v}" for k, v in (settings or {}).items())
@@ -125,7 +158,7 @@ def run():
             try:
                 sim_id = api.submit(expr, settings)
                 print(f"     sim_id: {sim_id}")
-                active[sim_id] = (expr, settings, sub_idx, save_id)
+                active[sim_id] = (expr, settings, hyp_key, sub_idx, save_id)
                 save_id += 1
             except Exception as e:
                 print(f"  [!] submit error ({sub_idx}/{len(queue)}) — skipping: {e}")
@@ -142,7 +175,7 @@ def run():
                 continue
             keys   = set(data.keys())
             status = data.get("status", "")
-            expr, settings, sub_idx, pre_id = active[sim_id]
+            expr, settings, hyp_key, sub_idx, pre_id = active[sim_id]
 
             if keys == {"progress"}:
                 progress_data[sim_id] = int(data["progress"] * 100)
@@ -150,14 +183,14 @@ def run():
             elif status == "COMPLETE":
                 alpha_id = data.get("alpha")
                 print(f"\r     ({sub_idx}/{len(queue)}) #{pre_id} done -> alpha_id: {alpha_id}          ")
-                completed.append((sim_id, expr, sub_idx, pre_id, alpha_id, None))
+                completed.append((sim_id, expr, hyp_key, sub_idx, pre_id, alpha_id, None))
 
             elif status in ("ERROR", "FAILED") or "message" in data:
                 msg = data.get("message") or data.get("errors") or status
                 print(f"\r     ({sub_idx}/{len(queue)}) #{pre_id} failed: {msg}")
-                completed.append((sim_id, expr, sub_idx, pre_id, None, str(msg)))
+                completed.append((sim_id, expr, hyp_key, sub_idx, pre_id, None, str(msg)))
 
-        for sim_id, expr, sub_idx, pre_id, alpha_id, sim_err in completed:
+        for sim_id, expr, hyp_key, sub_idx, pre_id, alpha_id, sim_err in completed:
             del active[sim_id]
 
             if sim_err and not alpha_id:
@@ -173,7 +206,7 @@ def run():
                     saved_ids.append(aid)
                     if SUPABASE_ENABLED:
                         try:
-                            insert_result(row)
+                            insert_result(row, hypothesis_id=hyp_cache.get(hyp_key))
                             print(f"    #{aid} saved (CSV + DB)\n")
                         except Exception as db_err:
                             print(f"    #{aid} saved (CSV only — DB error: {db_err})\n")

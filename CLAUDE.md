@@ -251,6 +251,36 @@ Don't submit a batch that's entirely one or the other — always propose both ki
 of candidates together so the batch improves proven signals while still
 searching for new ones.
 
+### Hypothesis tagging — record *why*, before simulation, in a controlled vocabulary
+
+Free-text rationale in `alphas.py` comments gets overwritten every batch and is never
+queryable (same failure mode `brain/logs/batches.md` hit once it grew too long). Every
+batch's candidates should instead declare their economic rationale structurally:
+
+- Add a `HYPOTHESES` entry above `ALPHAS` in `brain/alphas.py` for each distinct
+  mechanism being tested this batch (one GROUP of expression variants = one
+  hypothesis), with `tags`, `knowledge`, `observation`, `justification`.
+- `tags` must come from `brain/knowledge_tags.py` — this is a controlled, finite
+  vocabulary of economic mechanisms (PEAD, value_yield_premium, liquidity_premium,
+  etc.). Don't invent a tag inline; add it to that file first, then re-seed
+  (`python brain/knowledge_tags.py --seed`).
+- Reference the hypothesis key from each `ALPHAS` candidate via `"hypothesis": "<key>"`.
+  `run.py` validates every key/tag before submitting anything to Brain.
+
+Before designing new candidates, read (in addition to `alpha_map_candidates.csv` /
+`alpha_map_rework.csv`):
+
+| File | Use for |
+|------|---------|
+| `docs/alpha_map_hypothesis_tags.csv` | Bounded, one row per tag — does this economic mechanism actually pass in this dataset, aggregated across all hypotheses (including exhausted ones) |
+| `docs/alpha_map_hypothesis_frontier.csv` | Currently-actionable hypotheses only (promising/exploring/unexplored) — exhausted ones (>=3 tries, 0 PASS) drop out of this file into the tag aggregate above, so it stays small as batches accumulate |
+
+Both regenerate with the normal `python brain/utils/alpha_map.py` digest run — no
+extra command to remember. Full per-hypothesis history (including exhausted ones) is a
+deliberate drill-down via `python brain/utils/lineage.py --root X`, not something to
+read proactively — the point is to prioritize the next batch by which *mechanism* is
+plausible and under-tested, not just which *field* hasn't been tried yet.
+
 ---
 
 ## EDA Scripts

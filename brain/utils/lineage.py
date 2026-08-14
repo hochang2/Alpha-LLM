@@ -68,11 +68,28 @@ def get_lineage(root_name: str, top_n: int = 30) -> dict:
 
     for alpha_id in alpha_ids:
         # Alpha expression
-        a_resp = sb.table("alphas").select("id,expression,generation_method,created_by,created_at") \
+        a_resp = sb.table("alphas").select("id,expression,generation_method,created_by,created_at,hypothesis_id") \
             .eq("id", alpha_id).limit(1).execute()
         if not a_resp.data:
             continue
         alpha = a_resp.data[0]
+
+        # Hypothesis this alpha was designed to test (if tagged) — the mechanism/
+        # theory behind it, so lineage shows *why*, not just pass/fail history.
+        hypothesis = None
+        if alpha.get("hypothesis_id"):
+            h_resp = sb.table("hypotheses") \
+                .select("key,knowledge_text,justification,observation") \
+                .eq("id", alpha["hypothesis_id"]).limit(1).execute()
+            if h_resp.data:
+                h = h_resp.data[0]
+                t_resp = sb.table("hypothesis_tags").select("tag").eq("hypothesis_id", alpha["hypothesis_id"]).execute()
+                hypothesis = {
+                    "key":           h["key"],
+                    "tags":          [t["tag"] for t in t_resp.data],
+                    "knowledge":     h.get("knowledge_text"),
+                    "justification": h.get("justification"),
+                }
 
         # Experiments for this alpha
         exp_resp = sb.table("experiments").select("*").eq("alpha_id", alpha_id).execute()
@@ -134,6 +151,7 @@ def get_lineage(root_name: str, top_n: int = 30) -> dict:
                                   "change_description": p["change_description"]} for p in parents],
                 "child_count": child_count,
                 "analysis":    analysis,
+                "hypothesis":  hypothesis,
             }
             alphas_data.append(entry)
 
@@ -217,6 +235,9 @@ def print_lineage(root_name: str):
         print(f"  [{status:25s}] Sharpe={r['sharpe']:5}  Fitness={r['fitness']:5}  TO={r['turnover']:5}%")
         print(f"    Brain ID: {a['brain_alpha_id'] or 'N/A'}  |  method: {a['generation_method']}")
         print(f"    Expr: {a['expression'][:80]}{'...' if len(a['expression'])>80 else ''}")
+        if a["hypothesis"]:
+            h = a["hypothesis"]
+            print(f"    Hypothesis [{h['key']}] tags={h['tags']}: {h['justification']}")
         if a["parents"]:
             for p in a["parents"]:
                 print(f"    Parent [{p['alpha_id']}] -> {p['change_type']}: {p['change_description']}")

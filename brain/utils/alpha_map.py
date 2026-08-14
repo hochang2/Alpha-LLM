@@ -22,6 +22,13 @@ Output (always):
     docs/alpha_map_candidates.csv      — unused, high-opportunity fields per category (next-batch shortlist)
     docs/alpha_map_rework.csv          — fields tried >=3x with 0 PASS (avoid reusing as-is)
     docs/alpha_map_submitted.csv       — full expression + categories for every alpha submitted to the portfolio
+    docs/alpha_map_hypothesis_tags.csv     — bounded, one row per knowledge_tags.py tag: does this
+                                              economic mechanism actually pass in this dataset (aggregate, incl. exhausted)
+    docs/alpha_map_hypothesis_frontier.csv — one row per currently-actionable hypothesis (promising/
+                                              exploring/unexplored). Exhausted hypotheses (>=3 tries, 0 PASS)
+                                              drop out of this file and live only in the tag aggregate above,
+                                              so it stays bounded as batches accumulate — full history is a
+                                              deliberate drill-down via lineage.py, not part of this digest.
 Output (only with --plot):
     ml/reports/alpha_map.png            — coverage bar chart + submitted-combo strip + tested-field card list
     ml/reports/alpha_submitted_tree.png — dendrogram: root -> category -> submitted alpha -> fields used
@@ -33,6 +40,7 @@ only and are never produced unless --plot is passed explicitly.
 """
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import pandas as pd
@@ -254,6 +262,125 @@ def submitted_detail(fields_df: pd.DataFrame, field_ids: set, history: pd.DataFr
     merged["categories"] = merged["expression"].apply(cats_for)
     cols = ["brain_alpha_id", "expression", "categories", "sharpe", "fitness", "self_corr_value", "submitted_by"]
     return merged[cols].sort_values("sharpe", ascending=False)
+
+
+# ── Hypothesis rollup: is this economic mechanism actually working here? ──────────
+#
+# Mirrors the field-level pattern above (fetch -> rollup) but joins through
+# hypotheses/hypothesis_tags/alphas.hypothesis_id instead of expression-token
+# extraction. See the "Scalability" note in the design: this must stay bounded as
+# batches accumulate, so exhausted hypotheses (classified via the same _classify()
+# used for fields, below) are folded into the tag aggregate only, never listed
+# individually in the frontier CSV.
+
+def fetch_hypotheses() -> pd.DataFrame:
+    """One row per registered hypothesis, tags attached as a list column."""
+    sb = _get_client()
+    hyps = sb.table("hypotheses") \
+        .select("id,key,batch_label,observation,knowledge_text,justification").execute().data
+    if not hyps:
+        return pd.DataFrame()
+    hyp_tags = sb.table("hypothesis_tags").select("hypothesis_id,tag").execute().data
+    tags_by_hyp = defaultdict(list)
+    for t in hyp_tags:
+        tags_by_hyp[t["hypothesis_id"]].append(t["tag"])
+    for h in hyps:
+        h["tags"] = tags_by_hyp.get(h["id"], [])
+    return pd.DataFrame(hyps)
+
+
+def fetch_hypothesis_results() -> pd.DataFrame:
+    """One row per (hypothesis, experiment result), via alphas.hypothesis_id."""
+    sb = _get_client()
+    alphas = sb.table("alphas").select("id,hypothesis_id").execute().data
+    experiments = sb.table("experiments").select("id,alpha_id").execute().data
+    results = sb.table("worldquant_results").select("experiment_id,sharpe,fitness,passed").execute().data
+
+    hyp_by_alpha = {a["id"]: a["hypothesis_id"] for a in alphas if a.get("hypothesis_id")}
+    exp_to_alpha = {e["id"]: e["alpha_id"] for e in experiments}
+
+    rows = []
+    for r in results:
+        hyp_id = hyp_by_alpha.get(exp_to_alpha.get(r["experiment_id"]))
+        if hyp_id is None:
+            continue
+        rows.append({
+            "hypothesis_id": hyp_id,
+            "sharpe":  r.get("sharpe"),
+            "fitness": r.get("fitness"),
+            "passed":  r.get("passed") == "PASS",
+        })
+    return pd.DataFrame(rows)
+
+
+def hypothesis_detail(hyps: pd.DataFrame, results: pd.DataFrame) -> pd.DataFrame:
+    """One row per hypothesis: n_experiments/n_pass + status bucket, full text attached.
+    Status reuses _classify() (defined below) so a hypothesis is judged by the exact
+    same pass/warning/rework bar as a field, plus 'untested' for 0-experiment rows
+    (freshly registered, batch still running)."""
+    if hyps.empty:
+        return pd.DataFrame()
+    if results.empty:
+        agg = pd.DataFrame(columns=["hypothesis_id", "n_experiments", "n_pass", "best_sharpe", "best_fitness"])
+    else:
+        agg = results.groupby("hypothesis_id").agg(
+            n_experiments = ("hypothesis_id", "count"),
+            n_pass        = ("passed", "sum"),
+            best_sharpe   = ("sharpe", "max"),
+            best_fitness  = ("fitness", "max"),
+        ).reset_index()
+
+    out = hyps.merge(agg, left_on="id", right_on="hypothesis_id", how="left")
+    out[["n_experiments", "n_pass"]] = out[["n_experiments", "n_pass"]].fillna(0).astype(int)
+    out["status"] = out.apply(
+        lambda r: "untested" if r["n_experiments"] == 0 else _classify(r["n_pass"], r["n_experiments"]),
+        axis=1,
+    )
+    out["pass_rate"] = (out["n_pass"] / out["n_experiments"].replace(0, pd.NA) * 100).round(1)
+    return out
+
+
+_HYPOTHESIS_STATUS_LABEL = {"pass": "promising", "warning": "exploring", "untested": "unexplored", "rework": "exhausted"}
+
+
+def hypothesis_frontier(detail: pd.DataFrame) -> pd.DataFrame:
+    """Currently-actionable hypotheses only. Exhausted ones (status == 'rework', i.e.
+    >=3 tries with 0 PASS) are dropped here — they still count in hypothesis_tag_rollup(),
+    just not with their own row, which is what keeps this file bounded over time."""
+    if detail.empty:
+        return detail
+    frontier = detail[detail["status"] != "rework"].copy()
+    frontier["status"] = frontier["status"].map(_HYPOTHESIS_STATUS_LABEL)
+    frontier["tags"] = frontier["tags"].apply(lambda t: ", ".join(t) if isinstance(t, list) else t)
+    cols = ["key", "status", "tags", "n_experiments", "n_pass", "pass_rate", "best_sharpe",
+            "best_fitness", "batch_label", "observation", "knowledge_text", "justification"]
+    return frontier[cols].sort_values(["status", "best_sharpe"], ascending=[True, False])
+
+
+def hypothesis_tag_rollup(detail: pd.DataFrame) -> pd.DataFrame:
+    """Bounded to ~len(KNOWLEDGE_TAGS) rows regardless of how many batches have run.
+    This is the 'does this economic theory actually work in this dataset' table —
+    covers exhausted hypotheses too, but only in aggregate (n_exhausted count)."""
+    if detail.empty:
+        return pd.DataFrame()
+    exploded = detail.explode("tags").rename(columns={"tags": "tag"})
+    exploded = exploded[exploded["tag"].notna()]
+    if exploded.empty:
+        return pd.DataFrame()
+
+    agg = exploded.groupby("tag").agg(
+        n_hypotheses  = ("key", "nunique"),
+        n_experiments = ("n_experiments", "sum"),
+        n_pass        = ("n_pass", "sum"),
+        best_sharpe   = ("best_sharpe", "max"),
+        avg_sharpe    = ("best_sharpe", "mean"),
+    ).reset_index()
+    n_exhausted = exploded[exploded["status"] == "rework"].groupby("tag")["key"].nunique()
+    agg = agg.merge(n_exhausted.rename("n_exhausted"), on="tag", how="left")
+    agg["n_exhausted"] = agg["n_exhausted"].fillna(0).astype(int)
+    agg["avg_sharpe"] = agg["avg_sharpe"].round(3)
+    agg["pass_rate"] = (agg["n_pass"] / agg["n_experiments"].replace(0, pd.NA) * 100).round(1)
+    return agg.sort_values("pass_rate", ascending=False)
 
 
 # ── Report view: coverage bar chart (top) + tested-field card list (bottom) ──
@@ -760,6 +887,25 @@ def main():
     submitted.to_csv(submitted_path, index=False)
     print(f"  Saved: {submitted_path}")
 
+    print("Fetching hypothesis history from Supabase ...")
+    try:
+        hyps    = fetch_hypotheses()
+        hresult = fetch_hypothesis_results()
+        hdetail = hypothesis_detail(hyps, hresult)
+
+        frontier = hypothesis_frontier(hdetail)
+        frontier_path = DOCS_DIR / "alpha_map_hypothesis_frontier.csv"
+        frontier.to_csv(frontier_path, index=False)
+        print(f"  Saved: {frontier_path}  ({len(frontier)} actionable hypotheses)")
+
+        tag_rollup = hypothesis_tag_rollup(hdetail)
+        tag_path = DOCS_DIR / "alpha_map_hypothesis_tags.csv"
+        tag_rollup.to_csv(tag_path, index=False)
+        print(f"  Saved: {tag_path}  ({len(tag_rollup)} tags)")
+    except Exception as e:
+        frontier, tag_rollup = pd.DataFrame(), pd.DataFrame()
+        print(f"  [!] hypothesis tables not available yet ({e}) — run the migration in docs/GUIDE.md section 2-1b first")
+
     if "--plot" in sys.argv:
         REPORTS_DIR.mkdir(exist_ok=True)
         png_path = REPORTS_DIR / "alpha_map.png"
@@ -786,6 +932,14 @@ def main():
     if not rework.empty:
         print("\n=== Fields tried repeatedly with 0 PASS (rework, don't reuse as-is) ===")
         print(rework.to_string(index=False))
+
+    if not tag_rollup.empty:
+        print("\n=== Knowledge tag track record (does this mechanism work here?) ===")
+        print(tag_rollup.to_string(index=False))
+
+    if not frontier.empty:
+        print("\n=== Actionable hypotheses (promising / exploring / unexplored) ===")
+        print(frontier[["key", "status", "tags", "n_experiments", "n_pass", "best_sharpe"]].to_string(index=False))
 
 
 if __name__ == "__main__":

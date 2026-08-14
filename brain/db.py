@@ -36,7 +36,41 @@ def _get_client():
     return _client
 
 
-def insert_result(row: dict, submitted_by: str = "unknown") -> str | None:
+def upsert_hypothesis(key: str, meta: dict, created_by: str = "unknown") -> str | None:
+    """Upsert a pre-simulation hypothesis (idempotent on `key`) and its tags.
+
+    meta dict keys: tags (list[str]), knowledge, observation, justification,
+    specification (optional), batch_label (optional).
+
+    Returns hypothesis_id (UUID), or None if DB not configured.
+    """
+    if not SUPABASE_ENABLED:
+        return None
+
+    sb = _get_client()
+
+    hyp_resp = sb.table("hypotheses").upsert({
+        "key":            key,
+        "batch_label":    meta.get("batch_label"),
+        "observation":    meta.get("observation"),
+        "knowledge_text": meta.get("knowledge"),
+        "justification":  meta.get("justification"),
+        "specification":  meta.get("specification"),
+        "created_by":     created_by,
+    }, on_conflict="key").execute()
+    hypothesis_id = hyp_resp.data[0]["id"]
+
+    tags = meta.get("tags") or []
+    if tags:
+        sb.table("hypothesis_tags").upsert(
+            [{"hypothesis_id": hypothesis_id, "tag": t} for t in tags],
+            on_conflict="hypothesis_id,tag",
+        ).execute()
+
+    return hypothesis_id
+
+
+def insert_result(row: dict, submitted_by: str = "unknown", hypothesis_id: str | None = None) -> str | None:
     """Insert one CSV row into Supabase (alphas + experiments + worldquant_results + yearly_stats).
 
     Returns experiment_id (UUID) on success, None if DB not configured.
@@ -49,12 +83,15 @@ def insert_result(row: dict, submitted_by: str = "unknown") -> str | None:
     expr_hash = hashlib.md5(expr.strip().lower().encode()).hexdigest()
 
     # Upsert alpha (idempotent — same expression reuses existing row)
-    alpha_resp = sb.table("alphas").upsert({
+    alpha_payload = {
         "expression":        expr,
         "expression_hash":   expr_hash,
         "generation_method": "HUMAN",
         "created_by":        submitted_by,
-    }, on_conflict="expression_hash").execute()
+    }
+    if hypothesis_id is not None:
+        alpha_payload["hypothesis_id"] = hypothesis_id
+    alpha_resp = sb.table("alphas").upsert(alpha_payload, on_conflict="expression_hash").execute()
     alpha_id = alpha_resp.data[0]["id"]
 
     # Insert experiment config
