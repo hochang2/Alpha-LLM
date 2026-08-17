@@ -1,25 +1,42 @@
+import re
 import requests
 import time
 import json
 import os
 from config import BASE_URL, DEFAULT_SETTINGS, SIM_TIMEOUT, SIM_INTERVAL, REQUEST_TIMEOUT, REQUEST_RETRIES
+from config import EMAIL as _DEFAULT_EMAIL
 
+# Legacy default filename — kept exactly as-is for the account in brain/.env
+# (config.EMAIL) so existing saved cookies / save_cookie.py / paste_cookies.py
+# keep working unchanged. Any *other* account (e.g. a teammate's login passed
+# explicitly to BrainAPI(email, password) for parallel baseline collection)
+# gets its own file, since sharing one cookie file across different accounts
+# means whichever process logs in last silently overwrites the other's session
+# — not an error, just quietly wrong results / wrong account being used.
 COOKIE_FILE = os.path.join(os.path.dirname(__file__), "brain_cookies.json")
+
+
+def _cookie_file_for(email):
+    if not email or email == _DEFAULT_EMAIL:
+        return COOKIE_FILE
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", email)
+    return os.path.join(os.path.dirname(__file__), f"brain_cookies_{safe}.json")
 
 
 class BrainAPI:
     def __init__(self, email, password):
-        self.session  = requests.Session()
-        self.email    = email
-        self.password = password
+        self.session     = requests.Session()
+        self.email       = email
+        self.password    = password
+        self.cookie_file = _cookie_file_for(email)
 
     # ── Cookie management ──────────────────────────────────────────────
 
     def _load_cookies(self):
-        if not os.path.exists(COOKIE_FILE):
+        if not os.path.exists(self.cookie_file):
             return False
         try:
-            with open(COOKIE_FILE) as f:
+            with open(self.cookie_file) as f:
                 cookies = json.load(f)
             self.session.cookies.update(cookies)
             r = self.session.get(f"{BASE_URL}/authentication")
@@ -34,7 +51,7 @@ class BrainAPI:
     def _save_cookies(self):
         # Use list to handle duplicate cookie names (e.g. multiple 't' cookies)
         cookies = {c.name: c.value for c in self.session.cookies}
-        with open(COOKIE_FILE, "w") as f:
+        with open(self.cookie_file, "w") as f:
             json.dump(cookies, f)
 
     # ── Login: try saved cookies first, then password ──────────────────

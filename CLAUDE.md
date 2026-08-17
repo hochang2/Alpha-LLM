@@ -113,7 +113,11 @@ python run.py
 | 4. Save analysis | Edit + run `brain/save_analysis.py` | `analyses` |
 | 5. If PASS + SELF_CORR OK → submitted to portfolio | See "DB Save Checklist" | `submitted` |
 | 6. Log batch | Append to `brain/logs/batches.md` | git |
-| 7. Push | `git add docs/alpha_results.csv brain/alphas.py brain/logs/batches.md && git commit -m "Batch NNN" && git push` | GitHub |
+| 7. Push | `git add brain/alphas.py brain/search/hypotheses.py brain/logs/batches.md && git commit -m "Batch NNN" && git push` | GitHub |
+
+`docs/alpha_results.csv` is a local mirror of Supabase `worldquant_results` (auto-written by
+`run.py`, not manually maintained) — Supabase is the source of truth, so it's **not** pushed;
+git tracks code (`alphas.py`, `hypotheses.py`) and the narrative log (`batches.md`), not results.
 
 ---
 
@@ -183,6 +187,30 @@ sb.table('submitted').insert({
 | `alpha_roots` | **수동** (배치 직후) | 알파 → Root 매핑 |
 | `analyses` | **수동** (분석 후) | Claude 구조화 분석 JSON |
 | `submitted` | **수동** (포트폴리오 제출 시) | 실제 제출 기록 + SELF_CORR 값 |
+
+---
+
+## Field Retrieval Pipeline (pre-alpha-design)
+
+Before hand-picking fields for a new hypothesis, `brain/search/` runs a
+Hypothesis → Field Retrieval → Re-ranking → Diagnosis pipeline that separates
+"wrong economic hypothesis" from "wrong field selection" — full write-up in
+[`docs/field_retrieval_guide.md`](docs/field_retrieval_guide.md).
+
+```bash
+py brain/search/pipeline.py --hypothesis "..." --tags <knowledge_tags.py tag> --run-by yourname
+```
+
+Key principle: retrieval and reranking never use historical Sharpe/PASS rate
+to include/exclude a field — that context is surfaced only after the
+shortlist is fixed (diagnosis step), so a field with a weak baseline can
+still be picked and given a fresh usage hypothesis (e.g. a smoother
+transform) rather than silently dropped. Semantic retrieval needs
+`VOYAGE_API_KEY` in `brain/.env` + `py brain/search/embeddings.py --build`
+run once; without it, retrieval degrades gracefully to lexical + category-prior
+only. Dual-logs to local parquet (`data/processed/field_retrieval_*.parquet`)
+and Supabase (migration SQL in `docs/GUIDE.md` section 2-1c — run manually,
+not yet applied).
 
 ---
 

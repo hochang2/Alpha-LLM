@@ -2,3 +2,7 @@ requests
 pandas
 python-dotenv
 matplotlib
+anthropic
+pydantic
+pyarrow
+voyageai

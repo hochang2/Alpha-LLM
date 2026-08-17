@@ -5,9 +5,15 @@ import pandas as pd
 from config import EMAIL, PASSWORD, RESULT_FILE, SUBMIT_DELAY, SIM_TIMEOUT, SIM_INTERVAL
 from api    import BrainAPI
 from parser import parse_result
-from alphas import ALPHAS, HYPOTHESES
+import alphas
+from alphas import ALPHAS
 from db     import insert_result, upsert_hypothesis, SUPABASE_ENABLED
 from knowledge_tags import KNOWLEDGE_TAGS
+
+# HYPOTHESES is soft-required: alphas.py written without it (e.g. drafted before this
+# convention, or in a session that skipped it) should degrade to per-candidate warnings
+# in validate_hypotheses(), not a hard ImportError before anything runs.
+HYPOTHESES = getattr(alphas, "HYPOTHESES", {})
 
 CONCURRENT = 3
 

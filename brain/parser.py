@@ -28,12 +28,12 @@ def parse_result(seq_id, expr, data, recordsets=None, os_recordsets=None):
     settings = data.get("settings") or {}
 
     # ── IS metrics ────────────────────────────────────────────────────
-    sharpe    = round(is_stats.get("sharpe",   0), 2)
-    fitness   = round(is_stats.get("fitness",  0), 2)
-    turnover  = round(is_stats.get("turnover", 0) * 100, 1)
-    returns   = round(is_stats.get("returns",  0) * 100, 1)
-    drawdown  = round(is_stats.get("drawdown", 0) * 100, 1)
-    margin    = round(is_stats.get("margin",   0) * 10000, 4)   # bps
+    sharpe    = round(is_stats.get("sharpe")   or 0, 2)
+    fitness   = round(is_stats.get("fitness")  or 0, 2)
+    turnover  = round((is_stats.get("turnover") or 0) * 100, 1)
+    returns   = round((is_stats.get("returns")  or 0) * 100, 1)
+    drawdown  = round((is_stats.get("drawdown") or 0) * 100, 1)
+    margin    = round((is_stats.get("margin")   or 0) * 10000, 4)   # bps
     long_cnt  = is_stats.get("longCount")
     short_cnt = is_stats.get("shortCount")
 
@@ -106,7 +106,7 @@ def parse_result(seq_id, expr, data, recordsets=None, os_recordsets=None):
         # Per-check detail
         **{f"check_{c['name']}": c["result"] for c in checks},
         **{f"check_{c['name']}_value": round(c["value"], 4)
-           for c in checks if "value" in c},
+           for c in checks if c.get("value") is not None},
         **{f"check_{c['name']}_limit": c["limit"]
            for c in checks if "limit" in c},
     }

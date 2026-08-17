@@ -8,6 +8,7 @@ load_dotenv(_BRAIN_DIR / ".env")
 
 EMAIL    = os.getenv("EMAIL")
 PASSWORD = os.getenv("PASSWORD")
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 BASE_URL = "https://api.worldquantbrain.com"
 

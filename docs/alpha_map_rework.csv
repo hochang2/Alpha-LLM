@@ -1,7 +1,17 @@
 field_id,n_experiments,n_pass,description,category_name,dataset_name
 anl4_dez1qfv4_est,14,0,Estimation value,Analyst,Analyst Estimate Data for Equity
-vwap,6,0,Daily volume weighted average price,Price Volume,Price Volume Data for Equity
-pcr_oi_270,5,0,Ratio of put open interest to call open interest on a stock's options with expiration 270 days in the future.,Option,Options Analytics
+vwap,7,0,Daily volume weighted average price,Price Volume,Price Volume Data for Equity
+implied_volatility_mean_skew_30,6,0,At-the-money option-implied volatility mean skew for 30 days,Option,Volatility Data
+option_breakeven_720,4,0,Price at which a stock's options with expiration 720 days in the future break even based on its recent bid/ask mean.,Option,Options Analytics
 rel_ret_cust,4,0,averaged one-day-return of the instrument's customers,Price Volume,Relationship Data for Equity
 anl4_bvps_mean,3,0,Book value per share - average of estimations,Analyst,Analyst Estimate Data for Equity
+anl4_adxqfv110_pu,3,0,The number of upper estimations,Analyst,Analyst Estimate Data for Equity
+anl4_adxqfv110_down,3,0,Number of lower estimations,Analyst,Analyst Estimate Data for Equity
 min_custom_eps_guidance,3,0,Custom Earnings per share - Minimum guidance value,Analyst,Analyst Estimate Data for Equity
+implied_volatility_mean_skew_10,3,0,At-the-money option-implied volatility mean skew for 10 days,Option,Volatility Data
+forward_price_30,3,0,Forward price at 30 days derived from a synthetic long option with payoff similar to long stock + option dynamics. Combination of long ATM call and short ATM put.,Option,Options Analytics
+pcr_oi_10,3,0,Ratio of put open interest to call open interest on a stock's options with expiration 10 days in the future.,Option,Options Analytics
+put_breakeven_60,3,0,Price at which a stock's put options with expiration 60 days in the future break even based on its recent bid/ask mean.,Option,Options Analytics
+rp_css_society,3,0,Composite sentiment score of society-related news,News,Ravenpack News Data
+rp_nip_credit_ratings,3,0,News impact projection of credit ratings news,News,Ravenpack News Data
+snt_buzz_bfl_fast_d1,3,0,"negative relative sentiment volume, fill nan with 1",Social Media,Sentiment Data for Equity

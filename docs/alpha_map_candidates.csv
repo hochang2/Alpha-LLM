@@ -1,13 +1,12 @@
 category_name,dataset_name,id,description,coverage,alphaCount,opportunity
-Analyst,Analyst Estimate Data for Equity,cashflow_per_share_min_guidance,Cash Flow Per Share - Minimum guidance value for the annual period,1.0,0,1.0
-Analyst,Analyst Estimate Data for Equity,free_cash_flow_per_share_max_guidance,The maximum guidance value for Free Cash Flow Per Share on an annual basis.,1.0,0,1.0
 Analyst,Analyst Estimate Data for Equity,max_operating_cashflow_guidance_2,The maximum guidance value for Cash Flow from Operations on an annual basis.,1.0,0,1.0
 Analyst,Analyst Estimate Data for Equity,max_shares_outstanding_guidance,The maximum guidance for Shares,1.0,0,1.0
 Analyst,Analyst Estimate Data for Equity,min_adjusted_funds_from_operations_guidance_2,Adjusted funds from operation - minimum guidance for the annual period,1.0,0,1.0
-Analyst,Analyst Estimate Data for Equity,min_customized_eps_guidance,Customized Earnings per share - Minimum guidance value for the annual period,1.0,0,1.0
-Analyst,Analyst Estimate Data for Equity,min_ebitda_guidance,"Minimum guidance value for Earnings Before Interest, Taxes, Depreciation, and Amortization (EBITDA) - Annual",1.0,0,1.0
 Analyst,Analyst Estimate Data for Equity,min_financing_cashflow_guidance_2,Minimum guidance value for Cash Flow From Financing on an annual basis,1.0,0,1.0
-Fundamental,Company Fundamental Data for Equity,fnd6_newq_xoptdqp,Implied Option EPS Diluted Preliminary,0.5,2,0.16666666666666666
+Analyst,Analyst Estimate Data for Equity,min_research_development_expense_guidance_2,Minimum guidance value for Research & Development Expense on an annual basis,1.0,0,1.0
+Analyst,Analyst Estimate Data for Equity,min_share_count_guidance,Minimum guidance for shares on an annual basis,1.0,0,1.0
+Analyst,Analyst Estimate Data for Equity,shareholders_equity_min_guidance,Minimum guidance value for Share Equity,1.0,0,1.0
+Analyst,Analyst Estimate Data for Equity,anl4_qfv4_div_low,Dividend per share - The lowest estimation,0.6151,0,0.6151
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_spceepsq,S&P Core Earnings EPS Basic,0.5,4,0.1
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_prcaq,Core Post Retirement Adjustment,0.5,6,0.07142857142857142
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_spceepsp12,S&P Core 12MM EPS - Basic - Preliminary,0.5,6,0.07142857142857142
@@ -15,43 +14,43 @@ Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_spcep12,S&P Core 
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_spceq,S&P Core Earnings,0.5,6,0.07142857142857142
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_xoptdq,Implied Option EPS Diluted,0.5,7,0.0625
 Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_prcepsq,Core Post Retirement Adjustment Basic EPS Effect,0.5,9,0.05
+Fundamental,Company Fundamental Data for Equity,fnd6_newqv1300_prcdq,Core Post Retirement Adjustment Diluted EPS Effect,0.5,11,0.041666666666666664
 Model,Fundamental Scores,fscore_bfl_surface,"The static score. An index between 0 & 100 is applied for each stock and each composite factor - The first ranking is a pentagon surface-based score. The larger the surface, the higher the rank.",0.374,3,0.0935
 Model,Fundamental Scores,fscore_bfl_total,The final score M-Score is a weighted average of both the Pentagon surface score and the Pentagon acceleration score.,0.3726,3,0.09315
-Model,Fundamental Scores,fscore_bfl_profitability,The purpose of this metric is to rank stock based on their ability to generate cash flows.,0.3797,5,0.06328333333333333
-Model,Fundamental Scores,multi_factor_static_score_derivative,Change in static multi-factor score compared to previous period.,1.0,19,0.05
-Model,Fundamental Scores,growth_potential_rank_derivative,Change in ranking for medium-term growth potential compared to previous period.,1.0,20,0.047619047619047616
-Model,Fundamental Scores,fscore_bfl_quality,The purpose of this metric is to measure both the sustainability and certainty of earnings.,0.3828,8,0.04253333333333333
-Model,Fundamental Scores,cashflow_efficiency_rank_derivative,Change in ranking for cash flow generation and profitability compared to previous period.,1.0,23,0.041666666666666664
-Model,Fundamental Scores,multi_factor_acceleration_score_derivative,Change in the acceleration of multi-factor score compared to previous period.,1.0,23,0.041666666666666664
-News,Ravenpack News Data,rp_ess_technical,Event sentiment score based on technical analysis,0.5,96,0.005154639175257732
+Model,Fundamental Scores,fscore_bfl_value,The purpose of this metric is to see if the stock is under or overpriced given several well known valuation standards.,0.3808,11,0.031733333333333336
+Model,Fundamental Scores,fscore_bfl_growth,The purpose of this metric is to qualify the expected MT growth potential of the stock.,0.3807,11,0.031724999999999996
+Model,Fundamental Scores,fscore_bfl_momentum,The purpose of this metric is to identify stocks which are currently undergoing either up or downward analyst revisions.,0.3774,13,0.026957142857142857
+Model,Fundamental Scores,fscore_bfl_surface_accel,"The derivative score. In a second step, we calculate the derivative of this score (ie: Is the surface of the pentagon increasing or decreasing from the previous month?).",0.3726,40,0.009087804878048781
+Model,Systematic Risk Metrics,systematic_risk_last_30_days,Systematic Risk Last 30 Days,0.7757,748,0.0010356475300400533
+Model,Systematic Risk Metrics,correlation_last_90_days_spy,Correlation to SPY in 90 Days,0.7782,758,0.0010252964426877471
 News,Ravenpack News Data,rp_ess_dividends,Event sentiment score of dividends news,0.5,97,0.00510204081632653
-News,Ravenpack News Data,rp_nip_credit_ratings,News impact projection of credit ratings news,0.5,123,0.004032258064516129
-News,Ravenpack News Data,rp_ess_credit,Event sentiment score of credit news,0.5,129,0.0038461538461538464
-News,Ravenpack News Data,rp_nip_dividends,News impact projection of dividends news,0.5,130,0.003816793893129771
-News,Ravenpack News Data,rp_css_society,Composite sentiment score of society-related news,0.5,131,0.003787878787878788
-News,Ravenpack News Data,rp_nip_technical,News impact projection based on technical analysis,0.5,133,0.0037313432835820895
 News,Ravenpack News Data,rp_nip_society,News impact projection of society-related news,0.5,135,0.003676470588235294
-Option,Options Analytics,pcr_vol_90,Ratio of put volume to call volume on a stock's options with expiration 90 days in the future.,0.7029,161,0.004338888888888889
-Option,Options Analytics,pcr_vol_20,Ratio of put volume to call volume on a stock's options with expiration 20 days in the future.,0.7029,188,0.003719047619047619
+News,Ravenpack News Data,rp_nip_legal,News impact projection of legal news,0.5,145,0.003424657534246575
+News,Ravenpack News Data,rp_ess_society,Event sentiment score of society-related news,0.5,158,0.0031446540880503146
+News,US News Data,news_mins_4_chg,The minimum of L or S above for 4-minute bucket,0.9209,301,0.003049337748344371
+News,US News Data,news_pre_vwap,Pre-session volume weighted average price,0.8289,272,0.003036263736263736
+News,US News Data,news_mins_4_pct_dn,Number of minutes that elapsed before price went down 4 percentage points,0.971,323,0.0029969135802469134
+News,US News Data,news_mins_20_pct_up,Number of minutes that elapsed before price went up 20 percentage points,0.9673,348,0.00277163323782235
 Option,Options Analytics,pcr_vol_720,Ratio of put volume to call volume on a stock's options with expiration 720 days in the future.,0.7029,203,0.0034455882352941174
-Option,Options Analytics,pcr_vol_60,Ratio of put volume to call volume on a stock's options with expiration 60 days in the future.,0.7029,210,0.0033312796208530802
-Option,Options Analytics,option_breakeven_720,Price at which a stock's options with expiration 720 days in the future break even based on its recent bid/ask mean.,0.7057,220,0.003193212669683258
-Option,Options Analytics,option_breakeven_60,Price at which a stock's options with expiration 60 days in the future break even based on its recent bid/ask mean.,0.7057,241,0.002916115702479339
-Option,Options Analytics,put_breakeven_60,Price at which a stock's put options with expiration 60 days in the future break even based on its recent bid/ask mean.,0.7012,252,0.002771541501976285
 Option,Options Analytics,pcr_vol_120,Ratio of put volume to call volume on a stock's options with expiration 120 days in the future.,0.7029,262,0.0026726235741444866
+Option,Options Analytics,put_breakeven_180,Price at which a stock's put options with expiration 180 days in the future break even based on its recent bid/ask mean.,0.7012,262,0.002666159695817491
+Option,Options Analytics,pcr_vol_150,Ratio of put volume to call volume on a stock's options with expiration 150 days in the future.,0.7029,269,0.0026033333333333334
+Option,Options Analytics,forward_price_120,Forward price at 120 days derived from a synthetic long option with payoff similar to long stock + option dynamics. Combination of long ATM call and short ATM put.,0.7037,279,0.0025132142857142857
+Option,Options Analytics,option_breakeven_90,Price at which a stock's options with expiration 90 days in the future break even based on its recent bid/ask mean.,0.7057,292,0.0024085324232081913
+Option,Options Analytics,option_breakeven_150,Price at which a stock's options with expiration 150 days in the future break even based on its recent bid/ask mean.,0.7057,294,0.0023922033898305084
+Option,Options Analytics,put_breakeven_270,Price at which a stock's put options with expiration 270 days in the future break even based on its recent bid/ask mean.,0.7012,303,0.0023065789473684212
 Price Volume,Relationship Data for Equity,single_sector_pureplay_company_count,Number of companies exclusively operating in a single sector.,0.3508,3,0.0877
 Price Volume,Relationship Data for Equity,primary_sector_focused_company_count,Number of companies primarily focused in a given sector.,0.3508,7,0.04385
 Price Volume,Relationship Data for Equity,pv13_revere_comproduct_company,Company product,0.4078,30,0.01315483870967742
 Price Volume,Relationship Data for Equity,pv13_revere_index_value,Value of specified index for the date,1.0,404,0.0024691358024691358
 Price Volume,Relationship Data for Equity,pv13_revere_term,"Indicates when a sector is the terminal sector (i.e., no sub-sectors)",0.4115,226,0.0018127753303964756
-Price Volume,Relationship Data for Equity,pv13_ustomergraphrank_auth_rank,the HITS authority score of customers,0.7906,472,0.0016714587737843552
 Price Volume,Relationship Data for Equity,pv13_revere_parent,Code of parent sector,0.6205,407,0.0015208333333333335
 Price Volume,Relationship Data for Equity,pv13_revere_level,Level of the sector within the hierarchy,0.6205,545,0.0011364468864468865
-Social Media,Sentiment Data for Equity,snt_buzz_ret_fast_d1,negative return of relative sentiment volume,0.9769,18,0.05141578947368421
-Social Media,Sentiment Data for Equity,snt_buzz_bfl_fast_d1,"negative relative sentiment volume, fill nan with 1",0.9998,23,0.04165833333333333
-Social Media,Sentiment Data for Equity,scl12_sentiment_fast_d1,sentiment,0.9756,33,0.028694117647058825
+Price Volume,Relationship Data for Equity,pv13_revere_country,Country code,1.0,898,0.0011123470522803114
 Social Media,Sentiment Data for Equity,scl12_buzz_fast_d1,relative sentiment volume,0.9756,38,0.025015384615384616
-Social Media,Sentiment Data for Equity,snt_value_fast_d1,"negative sentiment, fill nan with 0",0.9769,40,0.023826829268292684
 Social Media,Sentiment Data for Equity,snt_value,"negative sentiment, fill nan with 0",1.0,2129,0.00046948356807511736
 Social Media,Sentiment Data for Equity,scl12_sentiment,sentiment,1.0,2891,0.00034578146611341634
 Social Media,Sentiment Data for Equity,snt_buzz_ret,negative return of relative sentiment volume,1.0,3657,0.0002733734281027884
+Social Media,Sentiment Data for Equity,snt_buzz_bfl,"negative relative sentiment volume, fill nan with 1",1.0,5076,0.00019696671262556627
+Social Media,Sentiment Data for Equity,snt_buzz,"negative relative sentiment volume, fill nan with 0",1.0,7142,0.0001399972000559989
+Social Media,Sentiment Data for Equity,scl12_buzz,relative sentiment volume,1.0,17984,5.560189046427579e-05

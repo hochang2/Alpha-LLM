@@ -1,6 +1,7 @@
 # Credentials — NEVER commit
 brain/.env
 brain/brain_cookies.json
+brain/brain_cookies_*.json
 brain/cookies.json
 
 # Large data files — share via Drive/OneDrive

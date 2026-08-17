@@ -215,6 +215,166 @@ ALTER TABLE alpha_relationships DISABLE ROW LEVEL SECURITY;
 ALTER TABLE analyses           DISABLE ROW LEVEL SECURITY;
 ```
 
+### 2-1b. 가설(Hypothesis) 태깅 테이블 (추가 세팅, 1회)
+
+시뮬레이션 이전에 "왜 이 알파를 시도하는가"를 통제된 태그로 먼저 기록하기 위한 테이블.
+`brain/knowledge_tags.py`의 `KNOWLEDGE_TAGS`가 태그의 단일 소스(source of truth)이며,
+아래 SQL은 그 값을 DB에 미러링해서 조인 가능하게 만드는 역할만 한다. SQL Editor에서 전체 실행:
+
+```sql
+-- 경제적 메커니즘 통제 어휘 (brain/knowledge_tags.py와 동기화)
+CREATE TABLE IF NOT EXISTS knowledge_tags (
+    tag         TEXT PRIMARY KEY,
+    description TEXT NOT NULL
+);
+
+-- 시뮬레이션 이전에 기록하는 가설 (analyses의 사후 분석과 대칭)
+CREATE TABLE IF NOT EXISTS hypotheses (
+    id             UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    key            TEXT UNIQUE NOT NULL,
+    batch_label    TEXT,
+    observation    TEXT,
+    knowledge_text TEXT,
+    justification  TEXT,
+    specification  TEXT,
+    created_by     TEXT,
+    created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 가설 ↔ 태그 다대다
+CREATE TABLE IF NOT EXISTS hypothesis_tags (
+    hypothesis_id UUID REFERENCES hypotheses(id) ON DELETE CASCADE,
+    tag           TEXT REFERENCES knowledge_tags(tag),
+    PRIMARY KEY (hypothesis_id, tag)
+);
+
+-- 알파 → 가설 연결
+ALTER TABLE alphas ADD COLUMN IF NOT EXISTS hypothesis_id UUID REFERENCES hypotheses(id);
+
+ALTER TABLE knowledge_tags  DISABLE ROW LEVEL SECURITY;
+ALTER TABLE hypotheses      DISABLE ROW LEVEL SECURITY;
+ALTER TABLE hypothesis_tags DISABLE ROW LEVEL SECURITY;
+```
+
+테이블 생성 후, 태그 어휘를 DB에 심기 위해 한 번 실행:
+
+```bash
+cd f:/fin/brain
+python knowledge_tags.py --seed
+```
+
+### 2-1c. Hypothesis → Field Retrieval 파이프라인 테이블 (`brain/search/`, 추가 세팅, 1회)
+
+가설 → 검색 쿼리 생성 → 필드 후보 검색 → LLM 재순위 → 진단 → 사용법 가설 생성까지의
+단계별 결과를 팀 전체가 공유해서 볼 수 있도록 저장하는 테이블. 로컬 parquet 로그
+(`data/processed/field_retrieval_*.parquet`)와 동일한 내용을 미러링한다 — parquet는
+개인 머신에서의 감사(auditable) 기록, 여기 Supabase 테이블은 팀 공유용.
+`brain/search/db_log.py`가 두 곳 모두에 쓴다. SQL Editor에서 전체 실행:
+
+```sql
+-- 파이프라인 1회 실행 단위 (하나의 hypothesis + tags 조합)
+CREATE TABLE IF NOT EXISTS search_runs (
+    id           UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    hypothesis   TEXT NOT NULL,
+    tags         JSONB,
+    run_by       TEXT,
+    config       JSONB,
+    created_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Step 1: 생성된 검색 컨텍스트 (entity/measurement/direction/time_property/queries)
+CREATE TABLE IF NOT EXISTS search_queries (
+    id             UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    run_id         UUID REFERENCES search_runs(id) ON DELETE CASCADE,
+    entity         JSONB,
+    measurement    JSONB,
+    direction      JSONB,
+    time_property  JSONB,
+    queries        JSONB,
+    created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Step 3: 후보 필드 + 검색된 근거 (왜 검색됐는지 — semantic/lexical/category_prior)
+CREATE TABLE IF NOT EXISTS retrieval_candidates (
+    id                    UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    run_id                UUID REFERENCES search_runs(id) ON DELETE CASCADE,
+    field_id              TEXT NOT NULL,
+    category              TEXT,
+    dataset               TEXT,
+    field_type            TEXT,
+    coverage              FLOAT,
+    semantic_best_score   FLOAT,
+    lexical_best_score    FLOAT,
+    n_query_matches       INT,
+    matched_queries       JSONB,
+    category_match        BOOLEAN,
+    retrieval_sources     JSONB,
+    created_at            TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Step 4: LLM 재순위 점수 (mechanism/measurement/direction/data_usability, 0-5 each)
+CREATE TABLE IF NOT EXISTS reranking_results (
+    id                     UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    run_id                 UUID REFERENCES search_runs(id) ON DELETE CASCADE,
+    field_id               TEXT NOT NULL,
+    mechanism_relevance    INT,
+    measurement_relevance  INT,
+    direction_relevance    INT,
+    data_usability         INT,
+    total_score            INT,
+    reasoning              TEXT,
+    shortlisted            BOOLEAN,
+    created_at             TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Step 5: 필드 진단 (baseline 결과 + 연도별 안정성 + 과거 실험 이력 — 참고용, 필터링 근거 아님)
+CREATE TABLE IF NOT EXISTS field_diagnostics (
+    id                          UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    run_id                      UUID REFERENCES search_runs(id) ON DELETE CASCADE,
+    field_id                    TEXT NOT NULL,
+    has_baseline                BOOLEAN,
+    baseline_preprocessing_policy TEXT,
+    baseline_sharpe             FLOAT,
+    baseline_fitness            FLOAT,
+    baseline_turnover_pct       FLOAT,
+    baseline_passed             TEXT,
+    yearly_mean_sharpe          FLOAT,
+    yearly_std_sharpe           FLOAT,
+    positive_year_ratio         FLOAT,
+    sign_consistency            FLOAT,
+    n_baseline_years            INT,
+    n_experiments                INT,
+    n_pass                      INT,
+    submitted_best_sharpe       FLOAT,
+    submitted_best_fitness      FLOAT,
+    rework_flag                 BOOLEAN,
+    structural_warnings         JSONB,
+    created_at                  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Step 7: 필드별 사용법 가설 (level/delta/acceleration/rank/... 등 USAGE_FAMILIES)
+CREATE TABLE IF NOT EXISTS usage_hypotheses (
+    id                  UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    run_id              UUID REFERENCES search_runs(id) ON DELETE CASCADE,
+    field_id            TEXT NOT NULL,
+    family              TEXT,
+    expression_sketch   TEXT,
+    rationale           TEXT,
+    created_at          TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE search_runs          DISABLE ROW LEVEL SECURITY;
+ALTER TABLE search_queries       DISABLE ROW LEVEL SECURITY;
+ALTER TABLE retrieval_candidates DISABLE ROW LEVEL SECURITY;
+ALTER TABLE reranking_results    DISABLE ROW LEVEL SECURITY;
+ALTER TABLE field_diagnostics    DISABLE ROW LEVEL SECURITY;
+ALTER TABLE usage_hypotheses     DISABLE ROW LEVEL SECURITY;
+```
+
+이 마이그레이션을 실행하기 전에도 파이프라인은 동작한다 — `brain/search/db_log.py`는
+테이블이 없으면 (Supabase insert가 실패하면) 경고만 출력하고 로컬 parquet 로그만 남긴다.
+단, 팀 공유를 위해서는 세팅 담당자가 위 SQL을 한 번 실행해야 한다.
+
 ### 2-2. Supabase API 키 확인
 
 Supabase → Settings → API:
