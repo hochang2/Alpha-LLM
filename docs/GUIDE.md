@@ -6,27 +6,30 @@
 ## 0. 전체 시스템 구조
 
 ```
-┌──────────────────────────────────────────────────────┐
-│                   Alpha-LLM Pipeline                 │
-│                                                      │
-│  Local Data (prices.parquet, fundamentals.parquet)   │
-│      ↓                                               │
-│  EDA / Signal Screening  (ml/eda*.py)                │
-│      ↓                                               │
-│  Lineage Context  (brain/utils/lineage.py)           │
-│      ↓                                               │
-│  Claude → Next Alpha Candidates                      │
-│      ↓                                               │
-│  brain/alphas.py  ←  직접 편집                       │
-│      ↓                                               │
-│  brain/run.py  → WorldQuant Brain 제출               │
-│      ↓                                               │
-│  결과 자동 저장 (CSV + Supabase)                     │
-│      ↓                                               │
-│  Claude 분석 → brain/save_analysis.py → Supabase     │
-│      ↓                                               │
-│  다음 이터레이션                                     │
-└──────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│                       Alpha-LLM Pipeline                       │
+│                                                                  │
+│  Local Data (prices/fundamentals.parquet, data/processed/*)     │
+│      ↓                                                          │
+│  EDA / Signal Screening  (ml/eda*.py)                            │
+│      ↓                                                          │
+│  Lineage + Alpha Map  (lineage.py, alpha_map.py → docs/alpha_map_*.csv) │
+│      ↓                                                          │
+│  [optional] Field Retrieval Pipeline  (brain/search/, §4-2b)    │
+│    hypothesis → retrieve → rerank → diagnose, BEFORE writing alphas │
+│      ↓                                                          │
+│  Claude → Next Alpha Candidates (HYPOTHESES + ALPHAS)            │
+│      ↓                                                          │
+│  brain/alphas.py  ←  직접 편집                                   │
+│      ↓                                                          │
+│  brain/run.py  → WorldQuant Brain 제출                           │
+│      ↓                                                          │
+│  결과 자동 저장 (로컬 CSV: dedup 체크용 / Supabase: source of truth) │
+│      ↓                                                          │
+│  Claude 분석 → brain/save_analysis.py → Supabase                 │
+│      ↓                                                          │
+│  다음 이터레이션                                                  │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 **팀 역할 분담:**
@@ -50,14 +53,19 @@ f:/fin/
 ├── CLAUDE.md                    # Claude Code 지시 파일
 ├── docs/
 │   ├── GUIDE.md                 # ← 이 파일 (전체 가이드)
-│   ├── alpha_results.csv        # 전체 시뮬레이션 이력 (git에 포함)
+│   ├── field_retrieval_guide.md # brain/search/ 파이프라인 기술 문서 (영문)
+│   ├── field_search_docs_guide.md
+│   ├── alpha_results.csv        # 전체 시뮬레이션 이력 (git 제외 — Supabase가 source of truth)
 │   ├── brain_datafields.csv     # Brain 데이터 필드 2646개
 │   ├── brain_operators.csv      # Brain FastExpr 연산자 82개
+│   ├── tag_map.csv              # 태그별 카테고리 우선순위 (search pipeline 힌트)
+│   ├── alpha_map_*.csv          # 일일 리서치 다이제스트 (alpha_map.py 자동 생성)
 │   ├── IQC_sample_expressions.pdf
 │   └── lineage_MOMENTUM.json    # lineage.py 출력 (gitignore)
 │
 ├── brain/                       # 시뮬레이션 & DB
 │   ├── alphas.py                # 제출할 알파 목록 (매 배치 편집)
+│   ├── knowledge_tags.py        # 가설 태그 통제 어휘 (HYPOTHESES에서 참조)
 │   ├── run.py                   # 배치 실행 메인
 │   ├── api.py                   # Brain API 래퍼
 │   ├── parser.py                # 결과 파서
@@ -66,28 +74,40 @@ f:/fin/
 │   ├── save_analysis.py         # Claude 분석 결과 DB 저장
 │   ├── .env                     # 인증정보 (git 제외 — 절대 커밋 금지)
 │   ├── requirements.txt
+│   ├── search/                  # Hypothesis → Retrieval → Rerank → Diagnosis 파이프라인 (§4-2b)
+│   │   ├── hypotheses.py        # CURRENT_HYPOTHESIS (alphas.py와 동일 관례로 매 사이클 덮어씀)
+│   │   ├── run_hypothesis.py    # 실행 CLI (py brain/search/run_hypothesis.py)
+│   │   └── ...                  # pipeline.py, retrieve.py, rerank.py, diagnosis.py 등
+│   ├── baseline/                 # 전체 필드 고정 config 베이스라인 시뮬레이션
+│   ├── field_docs/               # 필드 코퍼스 생성 (search pipeline 입력)
 │   ├── logs/
-│   │   └── batches.md           # 배치별 요약 로그
+│   │   ├── batches.md            # 최신 배치 요약 로그
+│   │   └── batches1-27.md, ...   # 과거 배치 아카이브 (파일이 길어지면 구간별로 분리)
 │   └── utils/
 │       ├── lineage.py           # Root 계보 조회 (→ Claude 입력)
+│       ├── alpha_map.py         # 일일 리서치 다이제스트 (docs/alpha_map_*.csv 생성)
 │       ├── backfill.py          # 누락 yearly 데이터 재수집
 │       ├── inspect_alpha.py     # 특정 알파 디버그
 │       └── fix_corr.py          # SELF_CORR 수동 보정
+│
+├── dashboard/                   # Streamlit 결과/배치/EDA 조회 앱
 │
 ├── ml/                          # 로컬 EDA
 │   ├── eda.py                   # 가격 신호 IC/ICIR 분석
 │   ├── eda_brain_fields.py      # Brain 데이터 필드 기회 지도
 │   ├── eda_vol_signals.py       # 실현 변동성 신호 IC
 │   ├── eda_fundamental_signals.py  # 기본적 신호 IC
+│   ├── eda_regime_signals.py    # regime별 신호 안정성 분석
 │   ├── config.py
 │   ├── requirements.txt
 │   └── reports/                 # EDA 출력 (git 제외 — 로컬 생성)
 │
 └── data/                        # 데이터 파일 (git 제외 — Drive 공유)
-    ├── prices.parquet           # OHLCV, S&P1500, 2010-2024 (~200MB)
+    ├── prices.parquet           # OHLCV, S&P1500, 2010-2024
     ├── features_price.parquet   # 가격 피처 32개
     ├── features_v8.parquet      # 전체 피처 73개 (2021-2024)
-    └── fundamentals.parquet     # SimFin 분기 데이터
+    ├── fundamentals.parquet     # SimFin 분기 데이터
+    └── processed/                # field_embeddings.parquet 등 search pipeline 산출물
 ```
 
 ---
@@ -509,6 +529,67 @@ python brain/utils/lineage.py --root MOMENTUM --save
 # → docs/lineage_MOMENTUM.json 생성
 ```
 
+### 4-2b. Field Retrieval 파이프라인 (알파 설계 전 사전 검증) — `brain/search/`
+
+알파 하나를 직접 짜기 전에, "이 가설을 표현하기에 가장 적합한 Brain 필드가 뭔지"를
+먼저 검증하는 단계. 알파가 FAIL했을 때 "가설 자체가 틀렸다"와 "필드 선택이
+잘못됐다"를 구분하지 못하면 같은 실수를 반복하게 되는데, 이 파이프라인이 그 둘을
+분리해준다. 필수 단계는 아니고, 처음 다뤄보는 필드/카테고리로 새 가설을 시작할 때
+특히 유용하다.
+
+```
+가설 (brain/search/hypotheses.py의 CURRENT_HYPOTHESIS)
+  ↓  ── Claude Code가 검색 컨텍스트를 직접 작성 (LLM 호출 없음)
+후보 필드 검색 (retrieve.py) — Voyage 임베딩 + BM25 + 카테고리 사전지식
+  ↓
+재순위화 (rerank.py) — ★ 기본 흐름에서 유일하게 LLM을 호출하는 단계 ★
+  ↓
+필드 진단 (diagnosis.py) — baseline Sharpe/Fitness, 우리 팀 실험 이력
+  (숏리스트가 정해진 *이후*에만 참고 — 사전 필터링에는 절대 안 씀)
+  ↓  ── Claude Code가 사용법 가설(레벨/델타/rank 등)을 대화 중 직접 작성
+brain/alphas.py 후보 작성 (Claude Code)
+  ↓
+평소대로 시뮬레이션 (4-5 참고)
+```
+
+**API 비용 최소화 설계**: 위 흐름에서 `rerank.py` 단계만 실제로 Anthropic API를
+호출한다. 가설 생성, 검색 쿼리 작성, 사용법 가설 작성은 전부 Claude Code가 지금
+이 대화창에서 직접 만들어서 파일에 써준다 — 별도의 LLM 호출 스크립트를 새로
+만들지 않는다. 자세한 이유는 `docs/field_retrieval_guide.md`의
+"Closed research loop" 섹션 참고 (영문, 기술 상세).
+
+**실행 순서:**
+
+1. Claude Code가 `brain/search/hypotheses.py`의 `CURRENT_HYPOTHESIS`를 다음
+   가설로 덮어씀 (가설 문장 + `brain/knowledge_tags.py` 태그 + 검색 쿼리까지
+   전부 포함). `alphas.py`와 같은 규칙: 누적하지 않고 매번 덮어씀 — 과거 이력은
+   Supabase(`search_runs`/`search_queries`)에 남는다.
+2. 실행:
+   ```bash
+   py brain/search/run_hypothesis.py
+   ```
+   `--run-by`는 `git config user.name`에서 자동으로 가져오므로 인자 없이
+   실행하면 된다.
+3. 출력된 Shortlist / Diagnostics / Experiment-summary 표를 그대로 복사해서
+   Claude에게 붙여넣기.
+4. Claude Code가 그 표를 보고 필드별 사용법 가설과 `brain/alphas.py`의
+   `HYPOTHESES` + `ALPHAS` 후보를 직접 작성 (여기서 실제 FastExpr 문법도
+   함께 검증).
+5. 4-5 이후 순서(시뮬레이션 → 결과 공유 → 분석 → DB 저장)는 평소와 동일.
+   결과를 다시 Claude에게 공유하면, 다음 가설을 제안하고 1번으로 돌아간다.
+
+**사전 준비 (한 번만, 세팅 담당자가 팀에 공유):**
+
+| 파일 | 만드는 방법 | 비고 |
+|------|------------|------|
+| `data/processed/field_search_docs.parquet` | `python brain/field_docs/generate.py` | Claude LLM 호출로 필드 설명을 보강 — 유료. 만든 사람이 팀원에게 Drive/OneDrive로 공유 |
+| `data/processed/field_embeddings.parquet` | `py brain/search/embeddings.py --build` | Voyage 임베딩 — 유료(`VOYAGE_API_KEY` 필요). 마찬가지로 공유해서 재생성 비용 아끼기 |
+| `data/processed/field_baseline*.parquet` | `brain/baseline/run_baseline.py` 등 | 전체 ~2,646개 필드를 고정 설정으로 미리 시뮬레이션한 baseline (진단 단계에서 사용) |
+
+임베딩 캐시가 없어도 파이프라인은 죽지 않고 lexical(BM25) + 카테고리 사전지식만으로
+동작한다 (성능은 떨어짐). Supabase 테이블 세팅은 2-1c 참고 — 이미 완료되어 팀
+공유 DB에 기록 중이다.
+
 ### 4-3. Claude에게 다음 알파 생성 요청
 
 대화창에 `docs/lineage_MOMENTUM.json` 내용 붙여넣고:
@@ -521,22 +602,45 @@ brain_datafields.csv의 untested_brain_fields도 참고해서 새 신호도 시�
 
 ### 4-4. 알파 편집
 
-`brain/alphas.py` 에 Claude 제안 또는 직접 설계한 알파 입력:
+`brain/alphas.py` 에 Claude 제안 또는 직접 설계한 알파 입력. 배치마다 `ALPHAS` 위에
+`HYPOTHESES` 딕셔너리를 함께 채운다 — 이 배치에서 테스트하는 서로 다른 메커니즘 하나당
+entry 하나, `tags`는 반드시 `brain/knowledge_tags.py`에 있는 통제 어휘에서 가져오고
+(새 태그가 필요하면 그 파일에 먼저 추가), 각 `ALPHAS` 후보는 `"hypothesis"` 키로
+해당 entry를 참조한다. `run.py`가 제출 전에 모든 키/태그를 검증한다 (`hypothesis` 키
+자체는 없어도 경고만 뜨고 막히진 않지만, 근거 없는 후보는 나중에 왜 시도했는지 추적이 안 된다):
 
 ```python
+HYPOTHESES = {
+    "b003_momentum_decay_sweep": {
+        "tags": ["momentum_continuation"],
+        "batch_label": "Batch 003",
+        "knowledge": "...",       # lineage/alpha_map에서 확인한 사실
+        "observation": "...",     # 이번 배치가 뭘 새로 테스트하는지
+        "justification": "...",   # 왜 이 접근이 우선순위 높은지
+    },
+}
+
 ALPHAS = [
     {
         "expr": "rank(-ts_delta(close, 20) / ts_std_dev(close, 20))",
         "settings": {"decay": 15, "neutralization": "SUBINDUSTRY"},
+        "hypothesis": "b003_momentum_decay_sweep",
     },
     {
         "expr": "rank(-ts_corr(close, volume, 20))",
         "settings": {"decay": 10, "neutralization": "INDUSTRY"},
+        "hypothesis": "b003_momentum_decay_sweep",
     },
 ]
 ```
 
-기존에 테스트한 적 있는 식은 run.py가 자동으로 skip한다 (`docs/alpha_results.csv` 기준).
+배치는 항상 **refine**(이미 PASS했거나 유망한 신호의 파라미터/구조 튜닝)과
+**explore**(안 써본 필드/메커니즘)를 함께 섞어 구성한다 — `docs/alpha_map_candidates.csv`
+(안 써본 고기회 필드), `docs/alpha_map_hypothesis_frontier.csv`(현재 유효한 미소진
+가설)를 먼저 확인. 새 가설을 먼저 pipeline으로 필드 검증하고 싶으면 §4-2b 참고.
+
+기존에 테스트한 적 있는 식은 run.py가 자동으로 skip한다 (`docs/alpha_results.csv`
+기준 — 로컬 파일, git에는 없음).
 
 ### 4-5. 시뮬레이션 실행
 
@@ -556,8 +660,8 @@ python run.py
 ```
 
 결과 자동 저장:
-- `docs/alpha_results.csv` — 로컬 CSV (git에 포함)
-- Supabase DB — 공유 실시간 DB
+- `docs/alpha_results.csv` — 로컬 CSV (git 제외 — Supabase가 source of truth)
+- Supabase DB — 공유 실시간 DB, 팀 전체가 보는 진본
 
 ### 4-6. 결과 확인
 
@@ -655,8 +759,12 @@ python brain/save_analysis.py
 
 ### 4-10. 커밋 & Push
 
+`docs/alpha_results.csv`는 push하지 않는다 — Supabase가 source of truth이고, 이
+CSV는 `run.py`가 로컬 dedup 체크용으로만 쓰는 파일이다. git에는 코드(`alphas.py`,
+가설 파이프라인을 썼다면 `brain/search/hypotheses.py`)와 배치 로그만 올린다:
+
 ```bash
-git add docs/alpha_results.csv brain/alphas.py brain/logs/batches.md
+git add brain/alphas.py brain/search/hypotheses.py brain/logs/batches.md
 git commit -m "Batch 002: Momentum decay sweep - 3 PASS / 3 FAIL"
 git push origin main
 ```
@@ -725,9 +833,9 @@ LLM_MUTATION      Claude가 제안한 변형
 
 | 데이터 | 위치 | 비고 |
 |--------|------|------|
-| 시뮬레이션 결과 (전체) | `docs/alpha_results.csv` | git에 포함, 배치마다 push |
+| 시뮬레이션 결과 (전체) | `docs/alpha_results.csv` | git 제외 — Supabase가 source of truth, 로컬 dedup 체크용 |
 | 배치 요약 로그 | `brain/logs/batches.md` | git에 포함 |
-| Supabase DB | [supabase.com](https://supabase.com) → Table Editor | 공유, 실시간 |
+| Supabase DB | [supabase.com](https://supabase.com) → Table Editor | 공유, 실시간, 진본 |
 | EDA 그래프/CSV | `ml/reports/*.png`, `*.csv` | git 제외, 로컬만 |
 | Lineage JSON (Claude 입력) | `docs/lineage_ROOT.json` | git 제외, 로컬 임시 파일 |
 | 연도별 Sharpe | `docs/alpha_results.csv` (sharpe_20XX 컬럼) | 백필 필요 시 backfill.py |
@@ -740,8 +848,7 @@ LLM_MUTATION      Claude가 제안한 변형
 # 최신 코드 받기
 git pull origin main
 
-# 변경 후 push (결과 CSV + 알파 + 로그만 push)
-git add docs/alpha_results.csv
+# 변경 후 push (알파 + 로그만 push — 결과 CSV는 push하지 않음)
 git add brain/alphas.py
 git add brain/logs/batches.md
 git commit -m "Batch 003: Reversal window sweep - 2 PASS"
@@ -756,6 +863,7 @@ git push origin main
 **절대 push하지 않는 것:**
 ```
 brain/.env            → SUPABASE_KEY, Brain 비밀번호 포함
+docs/alpha_results.csv → Supabase가 source of truth, 로컬 dedup 체크용 CSV일 뿐
 data/*.parquet        → 수백 MB, Drive 공유
 ml/reports/           → 로컬 생성 파일
 docs/lineage_*.json   → 임시 Claude 입력 파일
@@ -805,7 +913,7 @@ git status
 | FITNESS | ≥ 1.0 필요 | Sharpe 높이거나 Turnover 낮추기 |
 | HIGH_TURNOVER | > 70% FAIL | `decay` 값 높이기 (10→15→20) |
 | IS_LADDER | Fundamental 분기 업데이트 신호 | Brain 직접 제출 불가, 로컬 연구만 |
-| 중복 방지 | `alpha_results.csv` 자동 체크 | run.py가 skip 출력 |
+| 중복 방지 | `alpha_results.csv` 자동 체크 (로컬 파일, git 제외) | run.py가 skip 출력 |
 
 **decay 가이드:**
 ```
