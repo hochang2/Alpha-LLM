@@ -310,6 +310,28 @@ Don't submit a batch that's entirely one or the other — always propose both ki
 of candidates together so the batch improves proven signals while still
 searching for new ones.
 
+**No fixed candidate count.** `run.py` submits through a rolling window
+(`CONCURRENT = 3`) — there's no per-simulation cost or hard cap, so batch size
+isn't a resource constraint, only a review-effort one. Don't default to ~5
+out of habit; scale the batch to how many genuinely distinct, justified
+variants exist this cycle (parameter values, operator swaps, compound
+partners for refine; untested fields/mechanisms for explore) — propose more
+when there's more worth testing.
+
+**Refine vs. pivot, decided per hypothesis after results come back.** When a
+batch's results return and it's time to propose the next hypothesis, don't
+default to "always a new one" or "always keep tuning the last one" — check
+each just-run hypothesis for genuine headroom first:
+- **Headroom exists** (a thin-margin PASS, an untested window/compound
+  partner, a structural warning like `HIGH_TURNOVER` with an obvious smoothing
+  fix not yet tried) → refine the *same* hypothesis further next batch rather
+  than abandoning it.
+- **No headroom** (repeated FAILs with no plausible untested variant left, or
+  it's crossed the exhausted threshold — `>=3` tries, `0` PASS, per
+  `alpha_map_hypothesis_frontier.csv`) → retire it and pull a genuinely new
+  one from `alpha_map_hypothesis_frontier.csv` (actionable, under-tested
+  mechanisms) or lineage, rather than forcing more variants on a dead mechanism.
+
 ### Hypothesis tagging — record *why*, before simulation, in a controlled vocabulary
 
 Free-text rationale in `alphas.py` comments gets overwritten every batch and is never

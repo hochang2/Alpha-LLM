@@ -63,8 +63,13 @@ script would, and the user explicitly rejected building `hypothesis_gen.py`
 
 The loop:
 
-1. **Claude Code proposes the next hypothesis** — from lineage
-   (`brain/utils/lineage.py --root X`), `alpha_map_hypothesis_frontier.csv`
+1. **Claude Code proposes the next hypothesis** — first checks whether the
+   just-run hypothesis still has headroom (thin-margin PASS, untested
+   window/compound partner, a structural warning with an obvious fix not yet
+   tried): if so, refine that same hypothesis rather than pivoting. Only once
+   it's exhausted (`>=3` tries, `0` PASS, per `alpha_map_hypothesis_frontier.csv`
+   — see CLAUDE.md's "Batch mix" section) does it pull a genuinely new one, from
+   lineage (`brain/utils/lineage.py --root X`), `alpha_map_hypothesis_frontier.csv`
    (actionable, under-tested mechanisms), or domain theory — and overwrites
    `brain/search/hypotheses.py`'s `CURRENT_HYPOTHESIS`: the hypothesis text,
    `tags` (from `brain/knowledge_tags.py`), and a hand-drafted `context`
